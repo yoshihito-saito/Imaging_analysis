@@ -3,6 +3,52 @@
 Shared workflow rules live here. `.codex/agents/*.toml` contains role-specific
 duties and configuration, not copies of these rules.
 
+## NeuroAnalysis project rules
+
+This independent repository adopts the [NeuroAnalysis rules](E:/NeuroAnalysis/AGENTS.md),
+[data contract](E:/NeuroAnalysis/docs/data_contract.md), [integration policy](E:/NeuroAnalysis/docs/integration_policy.md),
+and [analysis organization policy](E:/NeuroAnalysis/docs/analysis-organization.md).
+The [registry](E:/NeuroAnalysis/registry/features.toml) records adoption and evidence.
+On another machine, resolve these documents from its NeuroAnalysis checkout.
+Edit and version imaging work here. Keep project-specific methods in `src/`.
+Notebooks expose processing stages and intermediate values; batch scripts call the
+same functions with the same scientific defaults. Keep one maintained implementation.
+
+## Scientific decisions and evidence
+
+- Define the biological or operational question, the quantity measured, and what
+  result would count as success before tuning a method. Explain inputs, outputs,
+  assumptions and failure conditions at the level needed to assess the decision.
+- Evaluate changes against the final readout. For example, a brighter display or
+  a higher registration similarity score needs an independent check against the
+  agreed anatomical or quantitative criterion. Keep failed cases and manual edits.
+- After two successive changes to the same hypothesis fail to improve the final
+  outcome, pause tuning. Describe the bottleneck and present at most three
+  options, including reverting the changes or changing the approach.
+- Record the rationale for thresholds, exclusions, interpolation, and changes to
+  the agreed method. Bring a material change of scientific aim or method to the
+  owner before implementing it. Keep the selected comparison inputs, settings,
+  software versions and prior outputs identifiable in one plan/log.
+- Extend the existing owner of a function, configuration, or report. Introduce
+  a new module when it has a distinct responsibility. Keep display and batch
+  calculations consistent and distinguish measured performance from estimates.
+
+## Microscopy data
+
+- Preserve original exports, sidecars, acquisition and channel IDs, and manual
+  annotations. Record specimen preparation and acquisition identity separately.
+  Treat ND2 slide sections and LifeCanvas SHIELD-cleared volumes as separate inputs.
+- At import, check shape, channel mapping, axis order, voxel spacing and units.
+  Record whether data are tiles or a stitched volume. Record the source of
+  anatomical orientation and physical calibration. Label unknown values explicitly.
+- Preserve the chain of crops, reorientations, resampling and registration between
+  voxel, specimen and atlas coordinates. Record interpolation and transform direction.
+  Keep viewer contrast and downsampled previews separate from quantitative intensity.
+- Keep raw images on lab storage. Save requested results by specimen, analysis and
+  version with input identity, parameters and quality checks. Use explicit opt-in
+  caches for costly intermediates. Plan reads around the region or resolution needed
+  for viewing and check memory use before claiming whole-volume performance.
+
 ## Scope and Integrity
 
 - Make the smallest coherent change satisfying the request and existing contracts.
@@ -37,18 +83,15 @@ duties and configuration, not copies of these rules.
 
 ## Verification
 
-- Default verification is source/diff inspection. The user owns broad validation.
-- Unless explicitly requested, do not add tests, fixtures, mocks, snapshots, or
-  testing infrastructure.
-- Unless explicitly requested, do not run full/package-wide suites, broad lint/type/
-  build checks, coverage, benchmarks, training, simulations, notebooks, or dataset-wide
-  validation. A general request to "verify" does not authorize these operations.
-- To resolve a concrete uncertainty, run at most one existing named test or lightweight
-  changed-file check after editing. Rerun the same check once only after fixing its
-  failure. This budget covers the entire task across all agents; explicitly requested
-  verification may override it only within the requested scope.
-- Do not bundle multiple checks or substitute ad hoc scripts to bypass these limits.
-  Do not install dependencies or repair environments for optional verification.
+- For new or substantially changed analysis and input/output functions in
+  `src/`, add or extend focused tests and run them, as required by NeuroAnalysis.
+  Prefer small deterministic inputs with known answers, such as a labelled voxel
+  at an asymmetric location that reveals an axis swap or a missing channel.
+- For documentation, verify the changed text and links. For other small changes,
+  use a targeted check sufficient to resolve the concrete uncertainty.
+- Full suites, package builds, benchmarks, notebook execution and dataset-wide
+  validation require explicit scope. Report the evidence for synthetic behavior,
+  real-export compatibility, interactive GUI behavior and scientific validity separately.
 - For pytest, disable its cache and use a unique `--basetemp` under the OS temporary
   directory, outside the repository. Never use the temporary root itself or administrator
   privileges. Clean up after processes exit unless needed for diagnosis.

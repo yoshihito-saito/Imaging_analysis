@@ -1,4 +1,11 @@
-# Brain Section Pipeline
+# Imaging analysis
+
+This independent NeuroAnalysis project contains the Nikon ND2 brain section pipeline
+and the [LifeCanvas light-sheet workflow brief](src/lightsheet/README.md).
+The first light-sheet milestone is loading a SHIELD-cleared acquisition and viewing
+it interactively. Project conventions are in [AGENTS.md](AGENTS.md).
+
+## Brain Section Pipeline
 
 This repository is being shaped into a workflow for reconstructing 3D rat
 brain histology data from 2D slide sections and registering the result to a

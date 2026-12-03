@@ -18,6 +18,8 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+lightsheet = ["h5py", "matplotlib"]
+lightsheet-registration = ["h5py", "matplotlib", "SimpleITK>=2.3"]
 atlas = [
     "brainglobe-atlasapi",
 ]
