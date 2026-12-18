@@ -168,7 +168,7 @@ def _save_array(path, array):
 
 def fit_atlas(ims, template, annotation, label_table, output, elastix, *, channel, level=2,
               atlas_axes=(3, 2, 1), atlas_pitch_um=25.0, threads=8, valid_mask=None, refine=True,
-              hemisphere=None, waxholm=False, screen_right=None):
+              hemisphere=None, waxholm=False, screen_right=None, anterior_at_high_y=False):
     """Write an independent run. The manifest is published after all stages succeed."""
     ims = ims_path(Path(ims)).resolve()
     output, template, annotation = (Path(p).resolve() for p in (output, template, annotation))
@@ -179,6 +179,8 @@ def fit_atlas(ims, template, annotation, label_table, output, elastix, *, channe
     if atlas_pitch_um <= 0 or not np.isfinite(atlas_pitch_um) or threads < 1:
         raise ValueError("Atlas pitch and thread count must be positive.")
     names = read_label_names(label_table)
+    if anterior_at_high_y and not waxholm:
+        raise ValueError("Anterior-at-high-Y requires the native Waxholm RPI atlas.")
     domain = None
     if screen_right is not None and (not waxholm or hemisphere is not None):
         raise ValueError("A screen-right specimen midline requires native Waxholm without another hemisphere mask.")
@@ -283,7 +285,8 @@ def fit_atlas(ims, template, annotation, label_table, output, elastix, *, channe
     del labels, atlas, atlas_mask
     # Axis-aligned foreground moments initialize scale and translation ahead of MI optimization.
     scale = moving_spread / fixed_spread
-    coefficients = np.r_[np.diag(scale).ravel(), moving_center - fixed_center]
+    signs = np.array([1, -1 if anterior_at_high_y else 1, 1])
+    coefficients = np.r_[np.diag(scale*signs).ravel(), moving_center - fixed_center]
     previous = work / "initial.txt"
     previous.write_text('\n'.join([
         '(Transform "AffineTransform")', '(NumberOfParameters 12)',
@@ -341,6 +344,7 @@ def fit_atlas(ims, template, annotation, label_table, output, elastix, *, channe
                     metric_collar_mm_per_axis=.5 if waxholm else 0,
                     transform_direction="specimen mm to reoriented atlas mm for pull resampling",
                     fixed_origin_mm=fixed_origin.tolist(), fixed_spacing_mm=fixed_pitch.tolist(),
+                    initial_specimen_to_atlas_axis_signs_xyz=signs.tolist(),
                     foreground_scale_xyz=scale.tolist(), valid_mask=str(valid_mask) if valid_mask else None,
                     hemisphere="physical specimen laterality unverified", hemisphere_domain=domain,
                     labels=available, names=names,

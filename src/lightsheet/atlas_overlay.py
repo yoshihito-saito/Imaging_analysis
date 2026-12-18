@@ -6,10 +6,21 @@ from pathlib import Path
 import numpy as np
 
 
+def boundary_pixels(labels, valid):
+    """One-pixel transitions between IDs on the observed part of a 2D plane."""
+    edge = np.zeros(labels.shape, dtype=bool)
+    edge[1:] |= (labels[1:] != labels[:-1]) & valid[1:] & valid[:-1]
+    edge[:, 1:] |= (labels[:, 1:] != labels[:, :-1]) & valid[:, 1:] & valid[:, :-1]
+    return edge
+
+
 class AtlasOverlay:
     def __init__(self, manifest, volume):
         path = Path(manifest)
+        self.manifest = path.resolve()
         record = json.loads(path.read_text(encoding="utf-8"))
+        self.is_waxholm_rpi = record.get("atlas", {}).get("orientation") == "RPI"
+        self.anterior_at_high_y = record.get("initial_specimen_to_atlas_axis_signs_xyz", [1, 1, 1])[1] < 0
         sample = record["specimen"]
         self.channel = sample["channel"]
         self.domain = record.get("hemisphere_domain")
@@ -48,9 +59,7 @@ class AtlasOverlay:
         labels = self.labels[stage][tuple(plane)]
         valid = self.observed[tuple(plane)]
         # Never draw a region boundary between observed and unobserved pixels.
-        edge = np.zeros(labels.shape, dtype=bool)
-        edge[1:] |= (labels[1:] != labels[:-1]) & valid[1:] & valid[:-1]
-        edge[:, 1:] |= (labels[:, 1:] != labels[:, :-1]) & valid[:, 1:] & valid[:, :-1]
+        edge = boundary_pixels(labels, valid)
         rgba = np.zeros((*edge.shape, 4), dtype=np.uint8)
         rgba[edge] = (255, 187, 53, 225)
         return rgba

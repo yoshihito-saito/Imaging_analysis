@@ -65,7 +65,8 @@ class ImsVolume:
     The caller owns the open HDF5 file. Public positions are XYZ indices.
     """
 
-    def __init__(self, file: h5py.File, level: int | None = None):
+    def __init__(self, file: h5py.File, level: int | None = None, *, slab_bytes=SLAB_BYTES):
+        self.slab_bytes = slab_bytes
         self.path = Path(file.filename)
         pyramid = file["DataSet"]
         levels = sorted(int(key.removeprefix("ResolutionLevel ")) for key in pyramid)
@@ -115,12 +116,22 @@ class ImsVolume:
         self._data = None
         self._slabs = {}
 
-    def overview(self, channel):
-        """Read one complete logical channel at the finest level within the preview budget."""
+    def level_within(self, channel, byte_limit):
         for level, size in self.level_sizes.items():
             dataset = self._datasets[level][channel]
-            if math.prod(size) * dataset.dtype.itemsize <= OVERVIEW_BYTES:
-                return level, dataset[tuple(slice(0, n) for n in size[::-1])]
+            if math.prod(size) * dataset.dtype.itemsize <= byte_limit:
+                return level
+        return None
+
+    def read_level(self, channel, level):
+        size = self.level_sizes[level]
+        return self._datasets[level][channel][tuple(slice(0, n) for n in size[::-1])]
+
+    def overview(self, channel):
+        """Read one complete logical channel at the finest level within the preview budget."""
+        level = self.level_within(channel, OVERVIEW_BYTES)
+        if level is not None:
+            return level, self.read_level(channel, level)
         raise ValueError("This IMS has no stored level small enough for the 48 MiB volume preview.")
 
     def plane(self, channel: int, normal: int, index: int, *, level=None, region=None,
@@ -140,9 +151,9 @@ class ImsVolume:
             if cache_neighbors and dataset.chunks and all(crop[a].step == 1 for a in axes):
                 axis = 2 - normal
                 plane_bytes = math.prod(crop[a].stop - crop[a].start for a in axes) * dataset.dtype.itemsize
-                if 0 < plane_bytes <= SLAB_BYTES // 2:
+                if 0 < plane_bytes <= self.slab_bytes // 2:
                     chunk = dataset.chunks[axis]
-                    count = min(chunk, SLAB_BYTES // plane_bytes)
+                    count = min(chunk, self.slab_bytes // plane_bytes)
                     chunk_start = index // chunk * chunk
                     first = chunk_start + (index - chunk_start) // count * count
                     crop[axis] = slice(first, min(first + count, chunk_start + chunk, size[normal]))

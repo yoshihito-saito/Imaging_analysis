@@ -5,6 +5,8 @@ import math
 import numpy as np
 from scipy import ndimage
 
+from .channel_display import display_limits
+
 
 BACKGROUND_GRID_TARGET = 2_000_000
 
@@ -80,7 +82,7 @@ class VolumeDisplay:
                                             output_shape=data.shape, order=1, mode="nearest", prefilter=False)
         return np.maximum(data - estimate, 0)
 
-    def texture(self, channel, radius, limits=None, *, threshold=0):
+    def texture(self, channel, radius, limits=None, *, threshold=0, channel_number=1):
         """8-bit display transfer for 3D rendering. Source arrays remain untouched."""
         raw = self.load(channel)
         field = self.background(channel, radius) if radius is not None else None
@@ -106,7 +108,7 @@ class VolumeDisplay:
                 raise ValueError("Enter a nonnegative, finite 3D threshold or auto.")
         if limits is None:
             low, high = np.percentile(sample, [5, 99])
-            high = max(high, low + 1)
+            low, high = display_limits(low, high, channel_number)
         else:
             low, high = limits
             if not (np.isfinite(low) and np.isfinite(high) and low < high):

@@ -66,8 +66,11 @@ def main():
         field = mapped[len(fixed):].reshape(grid.shape)
         derivatives = [np.gradient(field, dx, axis=2-i) for i, dx in enumerate(pitch * step)]
         det = np.linalg.det(np.stack(derivatives, axis=-1))[mask[z, y, x]]
+        expected_sign = int(np.prod(record.get("initial_specimen_to_atlas_axis_signs_xyz", [1, 1, 1])))
         summary["stages"][stage] = dict(atlas_error_mm=distance.tolist(), median_mm=np.median(distance),
                                         grid_tissue_sites=len(det), nonpositive_jacobian=int((det <= 0).sum()),
+                                        expected_jacobian_sign=expected_sign,
+                                        folded_or_singular_sites=int((expected_sign*det <= 0).sum()),
                                         determinant_min=float(det.min()), determinant_max=float(det.max()))
     (out / "quality.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")
     specimen = record["specimen"]

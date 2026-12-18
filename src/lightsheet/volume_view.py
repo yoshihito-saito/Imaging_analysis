@@ -59,8 +59,10 @@ class VolumePanel:
         self.info.set("Loading volume preview…")
         self.window.update_idletasks()
         self.label = label
+        self.channel_number = list(self.preview.volume.labels).index(channel) + 1
         try:
-            self.texture = self.preview.texture(channel, radius, threshold=self.applied_threshold)
+            self.texture = self.preview.texture(channel, radius, threshold=self.applied_threshold,
+                                                channel_number=self.channel_number)
         except (OSError, ValueError) as exc:
             self.source = None
             self.texture = None
@@ -105,7 +107,8 @@ class VolumePanel:
 
     def _auto_range(self):
         if self.source is not None:
-            self.texture = self.preview.texture(*self.source, threshold=self.applied_threshold)
+            self.texture = self.preview.texture(*self.source, threshold=self.applied_threshold,
+                                                channel_number=self.channel_number)
             self._show_range()
 
     def _press(self, event):

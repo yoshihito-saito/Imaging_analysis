@@ -55,6 +55,8 @@ def main():
     parser.add_argument("--elastix", type=Path, required=True)
     parser.add_argument("--channel", type=int, required=True)
     parser.add_argument("--level", type=int, default=2)
+    parser.add_argument("--anterior-at-high-y", action="store_true",
+                        help="Use when the olfactory bulbs are at high specimen Y (native Waxholm).")
     parser.add_argument("--atlas-axes", type=int, nargs=3,
                         help="Signed, 1-based input TIFF array axes for specimen Z Y X.")
     parser.add_argument("--atlas-pitch-um", type=float, help="TIFF grid pitch in micrometers (default 25).")
@@ -81,7 +83,8 @@ def main():
                        channel=a.channel, level=a.level, atlas_axes=a.atlas_axes,
                        atlas_pitch_um=25 if a.atlas_pitch_um is None else a.atlas_pitch_um,
                        threads=a.threads, valid_mask=a.valid_mask, refine=not a.affine_only, hemisphere=a.hemisphere,
-                       waxholm=a.waxholm is not None, screen_right=a.screen_right)
+                       waxholm=a.waxholm is not None, screen_right=a.screen_right,
+                       anterior_at_high_y=a.anterior_at_high_y)
     print(result)
     if a.draw_screen_right:
         subprocess.Popen([sys.executable, str(Path(__file__).with_name("view_lightsheet.py")),

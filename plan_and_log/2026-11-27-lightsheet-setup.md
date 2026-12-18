@@ -240,3 +240,40 @@ cutoff at 100 µm gave 24.0276 and 904,543 nonzero texture voxels. These
 are display-support counts, including empty space in the denominator.
 Four focused display tests passed, including a direct anisotropic-kernel
 comparison. The desktop viewer opened at 100 µm with the matched cutoff.
+
+### December RF005 viewer and montage
+
+The December 1 acquisition `RF005_1625x_ys2375.ims` is a separate stitched
+4 µm acquisition. Its GUI Ch1/Ch2 correspond to IMS IDs 0/1 at 488/640 nm.
+The earlier 8 µm acquisition has its own physical bounds and registration.
+On the rescan, the bulbs are at high Y. Discard the earlier reversed-axis
+fit for anatomical interpretation. Anatomical left/right remains provisional.
+
+1. Keep Fit pixels lossless in optional local blocks and read native tiles
+   asynchronously. Reject stale results after zoom, crop or channel changes.
+2. Support linked color comparison, cursor zoom, ROI restore, bidirectional
+   playback with fixed stride, and fitting from the dark slice viewer.
+3. Export coronal and sagittal fluorescence on physical specimen axes. Use
+   fitted anatomy to bound the cerebral series and keep the full signal in
+   mixed sections. Use linear intensity interpolation and nearest-neighbor IDs.
+
+Interactive checks on the December IMS included XZ Fit, native crops,
+channel comparison and warm-cache playback. A short 16-frame check at
+stride 2 measured 27.3 FPS for Ch1 and 27.2 for Merge at a target of 30.
+The 60 FPS target gave 36.0 FPS for Merge. Network and native zoom speeds
+depend on uncached reads. Synthetic checks covered the playback endpoints,
+pointer zoom, ROI restore, channel colors, asynchronous reads, cache
+identity, physical section order and the injection-side midline.
+
+### Publish the light-sheet workflow (2026-12-18)
+
+1. Group the viewer and montage changes, registration methods and
+   supporting literature by purpose. Keep run products on lab storage.
+2. Retain the native-WHS registration chain and its controls. Remove unused
+   experimental solvers and capture the resulting scope in the guide.
+3. Run focused tests in their respective environments, check the staged
+   paths and links, and verify the remote main revision after publication.
+
+The 16 IMS and Tk viewer tests passed on the workstation desktop. A
+sandboxed run failed to initialize Tcl. The registration environment
+also exercised the atlas, display and montage tests on synthetic inputs.
