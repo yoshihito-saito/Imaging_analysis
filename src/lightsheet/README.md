@@ -9,6 +9,8 @@ Waxholm Space (WHS) rat atlas boundaries in specimen coordinates.
 | Inspect fluorescence in 3D | [Volume display](#3d-volume-and-display-background) | Rotatable preview with display-only filtering |
 | Fit the atlas and inspect an overlay | [Fit atlas](#atlas-registration-and-review) | Viewer manifest and specimen-grid label arrays |
 | Export paired channel figures | [Serial montages](#serial-fluorescence-montages) | Coronal and injection-side sagittal PNGs with sampling metadata |
+| Register to native WHS v4 in 3D | [brainreg preparation](#native-whs-volume-registration) | Structural TIFF, atlas IDs and NiftyReg transforms |
+| Review the December RF005 alignment | [Anatomical refinement](#anatomical-refinement) | Composed specimen-to-atlas transform, label TIFF and measured correspondences |
 
 ## Inputs and scope
 
@@ -326,3 +328,158 @@ label arrays. Intersect the chosen label array with `observed.npy` when
 checking tissue coverage. Use `scripts/check_lightsheet_fit.py` with known
 landmark pairs to assess a fit. The orientation-aware Jacobian check accounts
 for the Y-axis reflection when anterior is at high Y.
+
+## Native WHS volume registration
+
+The command-line workflow below starts with brainreg and uses the original
+Waxholm rat atlas files listed [above](#native-waxholm-space-for-rf005).
+Its TIFF stacks share a 39.0625 µm specimen grid. The GUI's **Fit atlas**
+and **Export 50 µm** commands use the viewer's separate registration manifest
+and IMS-level arrays. Open the TIFF stacks as aligned layers to inspect the
+command-line results.
+
+### Prepare the atlas and register Ch2
+
+Run from the repository root in a dedicated Python 3.12 environment. Run
+`prepare-atlas` once per cache. It verifies the original table and geometry,
+then sets the spinal trigeminal tract (native ID 76) to background in the
+registration copy. The source files remain on lab storage.
+
+~~~powershell
+python -m pip install -e ".[lightsheet-brainreg]"
+$cache = "outputs/atlases/brainreg-native"
+python -m lightsheet.lightsheet_reg prepare-atlas outputs/atlases/WHS-native-v4 $cache
+~~~
+
+Choose a new output directory for every run. Enter the anatomical origin of
+each array axis in Z,Y,X order. For example, `spl` means that the three axes
+start at superior, posterior and left respectively. The December RF005 work
+used this convention. Confirm physical laterality with a specimen marker
+before reporting left/right results.
+
+~~~powershell
+$ims = "R:\shared\data\AutoMaze\RF005\20261201_11_22_35_RF005_1625x_ys2375_Destripe_DONE"
+$base = "outputs/RF005_1625x_ys2375"
+$parent = "$base/brainreg-new"
+$orientation = Read-Host "Anatomical origins of IMS axes Z,Y,X"
+python -m lightsheet.lightsheet_reg fit $ims $parent --atlas-cache $cache --orientation $orientation --channel 1
+~~~
+
+The stored IMS channel ID 1 is GUI Ch2 at 640 nm on this acquisition. The
+exporter chooses the coarsest stored level with pitch at most 39.0625 µm on
+all axes, falling back to level 0. Use `--level` to specify the source level.
+It resamples raw intensities by trilinear interpolation at the new voxel
+centres with nearest-edge extension. Viewer contrast and filtering are
+display settings.
+
+| File under the run directory | Contents |
+| --- | --- |
+| `structural.tiff` | Structural channel in specimen Z,Y,X order |
+| `brainreg/registered_atlas_original_orientation.tiff` | Integer region IDs on the same grid |
+| `brainreg/niftyreg/` | Affine matrix, control points and intermediate volumes used by refinement |
+| `registration.json` | Fit status, acquisition, orientation, geometry, versions and command |
+
+For lookup at zero-based native IMS XYZ voxel indices, pass the label stack,
+the manifest's `geometry` and the indices to
+[`native_label_ids`](lightsheet_reg.py). Check tissue coverage separately.
+
+## Anatomical refinement
+
+Use the `lightsheet-registration` environment for the following stages.
+The first stage starts from the NiftyReg affine. Each later stage reads its
+parent transform and produces a new directory. Check for `status: complete`
+in each manifest before continuing. Preserve the referenced inputs.
+
+### Match the external surface
+
+Use the calibrated tissue silhouette from a viewer fit of the same acquisition
+or a calibrated 3D tissue mask. The dilated sampling mask in `inputs/observed.mhd`
+is unsuitable. The optional `--valid` mask identifies reliable tissue.
+Elastix fits a 3D B-spline using MRI/Ch2 mutual information, signed distances
+near the brain surface and a bending penalty. The working grid for RF005 was
+78.125 µm. A 1 mm margin at acquisition faces and invalid regions protects
+the surface term.
+
+~~~powershell
+$py = ".\outputs\registration-env\Scripts\python.exe"
+$env:PYTHONPATH = (Resolve-Path src).Path
+$mask = "$base/atlas_fit/WHS-v4-whole-anterior-high-y-01/observed.npy"
+$surface = "$base/surface-new"
+& $py -m lightsheet.surface_registration $parent $surface --observed $mask --elastix outputs/elastix-5.3.1/elastix.exe --holdout-y 19.4 16.4 13.6 10.4 7.8
+& $py -m lightsheet.surface_registration_qc $surface "$surface/qc" --save-affine
+~~~
+
+The QC command compares the affine, stock brainreg and surface fit on
+prespecified Y planes. The surface fit excludes ±0.35 mm around those
+planes from its metrics. The preceding affine and tissue segmentation
+use the full specimen. Check anatomical landmarks alongside these scores.
+
+### Align internal landmarks and the striatal wall
+
+The following commands use an SPL-oriented specimen. The sagittal detector
+locates search regions for the anterior commissure and caudal callosal tip.
+The shape fit evaluates bilateral contrast and fits the external silhouette.
+The ventricular interface step uses reproducible Ch2 transitions from
+striatal tissue to fluid and adjusts only the lateral coordinate.
+
+~~~powershell
+$guides = "$base/sagittal-guides-new"
+$shape = "$base/shape-new"
+$wall = "$base/ventricular-wall-new"
+& $py -m lightsheet.sagittal_landmarks detect $surface $guides
+& $py -m lightsheet.anatomical_shape_registration $surface "$guides/detections.json" $shape
+& $py -m lightsheet.ventricular_interface $shape $wall
+~~~
+
+The recorded December run also used a fine Ch2 slab for the callosal tip.
+To replay that stage locally, use the original surface fit referenced in
+the midplane record with its matching detections and a fresh output folder.
+The optical constraint has 2 mm support. Its record distinguishes a
+supported midplane point from bilateral support across the tract.
+
+~~~powershell
+$qc = "$base/atlas_review/joint-anatomy-01"
+& $py -m lightsheet.anatomical_shape_registration "$base/surface-affine-v03" "$base/atlas_review/sagittal-landmarks-v03/detections.json" "$base/optical-fit-new" --optical-roi "$qc/cap-roi.json" --midplane "$qc/hemispheric-evidence.json"
+~~~
+
+### Refine the lateral ventricles
+
+For the December RF005 review, the paired 3D cavity fit started at the
+saved striatal-wall fit. The validity mask excludes the damaged caudal area.
+The coordinates below are in specimen millimetres. Substitute the correct
+inputs and evaluation planes for each acquisition.
+
+~~~powershell
+$wall = "$base/ventricular-wall-v06"
+$paired = "$base/paired-cavity-new"
+$domain = "$qc/december-only/joint-valid-domain.mha"
+& $py -m lightsheet.joint_registration $wall $paired --ventricular-cavity --couple-cavity-walls --valid $domain --holdout-ap 14.9 15.3 15.7
+& $py -m lightsheet.medial_wall_registration $paired "$base/medial-held-new" --holdout-ap 14.9 15.3 15.7 16.04
+& $py -m lightsheet.medial_wall_registration $paired "$base/medial-all-new"
+~~~
+
+1. Identify connected dark compartments near atlas cerebrospinal fluid,
+   striatum and septum. Match tissue/fluid transitions, including the roof,
+   using local contrast and the surface normal. The paired constraints use
+   the width of each cavity and the span between the two medial walls.
+2. Starting from that fit, require adjacent planes to corroborate each
+   medial edge. Allow horizontal movement inside a bounded interval, fixing
+   the lateral wall, striatum and protected regions. Interpolate missing
+   edges only between locally supported observations. Ambiguous anatomy
+   can leave a region uncorrected.
+3. Compare the reserved slabs with independent optical readings. Each
+   `--holdout-ap` applies to its own incremental correction. The all-plane
+   fit uses all eligible planes for the last correction and retains the
+   paired parent. Both commands start from that same parent.
+
+The resulting `specimen_to_atlas.h5` maps specimen XYZ in mm to the native
+atlas index axes in mm. Each export samples the original WHS IDs once by
+nearest neighbour. Read `registered_atlas_original_orientation.tiff` alongside
+the original `structural.tiff`. The medial step also saves `residual.mha` and
+`medial-correspondences.csv`. Draw arrows from `atlas_before` to `ch2` in
+specimen XYZ mm. The `fixed_lateral` point stays fixed.
+
+The [study log](../../plan_and_log/2026-11-27-lightsheet-setup.md) records the
+held-plane results and unresolved boundaries. These checks support visual
+review. Confirm local accuracy and observed tissue coverage before using
+fine region boundaries for projection measurements.

@@ -277,3 +277,64 @@ identity, physical section order and the injection-side midline.
 The 16 IMS and Tk viewer tests passed on the workstation desktop. A
 sandboxed run failed to initialize Tcl. The registration environment
 also exercised the atlas, display and montage tests on synthetic inputs.
+
+### Native Waxholm registration and anatomical checks
+
+The December 1 RF005 review asked whether an automatic 3D fit could
+align the brain surface and internal structures while retaining the
+striatal boundary and protecting the caudal tear. Readout was the
+distance between corresponding anatomical boundaries in the specimen.
+Selection required improvement at comparable sites with preserved
+coverage, external alignment and independent landmarks.
+
+| Stage | Recorded input or output under `outputs/RF005_1625x_ys2375/` |
+| --- | --- |
+| Native WHS v4 with ID 76 excluded | `brainreg-no76-spl-review-01`, brainreg 1.0.17, 640 nm IMS channel ID 1, 39.0625 µm grid |
+| Affine plus intensity and surface B-spline | `surface-affine-v03`, elastix 5.3.1, 78.125 µm working pitch |
+| Bilateral anterior commissure and optical callosal tip | `optical-tip-surface-v05`, with saved sagittal guides and a calibrated Ch2 slab |
+| Striatal interface | `ventricular-wall-v06`, 152 corroborated constraints, selected reference |
+| Coupled 3D cavity walls | `ventricular-cavity-paired-v12`, local validity mask and three reserved slabs |
+| Medial correction from the paired parent | `medial-wall-fixed-striatum-v14` for held planes and `medial-wall-all-planes` for display |
+
+Each fit composes a specimen-to-atlas pull and samples the original
+annotation by nearest neighbour. The medial correction uses only lateral
+displacements. It fixes the striatal interface and interpolates supported
+optical observations across planes. On RF005, 2,108 direct observations
+contributed to the all-plane fit. All 22,158 striatal interface face centres
+and 561,225 protected voxels were preserved. The saved transform and
+label volume agreed at 16,875 sampled grid positions.
+
+Of 19 optically observable bilateral locations, 13 could be measured in
+both the paired parent and the medial correction. Median absolute error
+in the tissue width between the lateral ventricles was 215 µm before
+correction, 116 µm with the four evaluation slabs held out of that
+correction, and 94 µm with all eligible planes. Earlier stages shared
+information from the same specimen. Six difficult sites retained a 416 µm
+median, including a 505 µm section median at Y 14.89 mm. Roof measurement
+coverage dropped from 11 to 9 on image left and from 9 to 7 on image right.
+The minimum incremental Jacobian of 0.049 indicates strong local compression.
+
+External distances passed the prespecified median ≤200 µm and 95th
+percentile ≤400 µm limits on 61 of 78 coronal sections. Thirteen of the
+17 failures were in the caudal range at Y 6.72–9.11 mm. The central
+commissure and callosal tip readings were 62 and 57 µm. Label extent
+near the anterior slits remains ambiguous. Use the all-plane fit for
+inspection. Fine regional attribution and performance on other animals
+remain unverified.
+
+Intensity alone, isolated ventral adjustment, phase/tract patches, serial
+warping and moving detached components did not establish a consistent
+whole-brain improvement. Their experimental solvers were removed. Keep
+the measurement functions used by the damage and optical wall checks.
+The detailed historical record is local under
+`atlas_review/joint-anatomy-01/registration-study-history.md`. The same
+directory holds the acquisition-specific inputs, QC images, manifests,
+removal receipt and `december-only/selection.json`.
+
+After cleanup, 60 focused registration, display and montage tests passed
+with SimpleITK and elastix, including the synthetic warp and composed
+transform checks. Three brainreg tests passed in its dedicated environment
+with unrelated pytest plugins disabled after napari attempted to write
+to its cache. Together with the 16 viewer tests this gives 79 passing
+cases. This publication check used the prior RF005 measurements and
+did not rerun a specimen fit or the repository-wide suite.
