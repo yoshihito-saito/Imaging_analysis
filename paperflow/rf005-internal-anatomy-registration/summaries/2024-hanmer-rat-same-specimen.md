@@ -1,0 +1,5 @@
+# Hanmer et al. — MRI and light-sheet microscopy in the same rat
+
+*Whole-brain imaging in rats using MRI and 3D microscopy: A cross-scale, multi-modal approach.* BIC-ISMRM Annual Meeting, 2024. Read the meeting abstract, methods, results and Fig. 4 description. No DOI identified for the meeting abstract. A targeted Drive title search returned no file. [Meeting abstract, PDF pp. 22–23](https://www.nottingham.ac.uk/research/groups/spmic/documents/bic-ismrm-2024/abstracts-bicismrm-2024.pdf#page=23)
+
+The group compared structural MRI of a rat with microscopy of its cleared hemisphere and collected separate autofluorescence and white-matter immunolabelling images. The authors report visually good alignment after an affine transform and marginal improvement with default nonlinear ANTs. The meeting abstract provides no numerical landmark or regional boundary error for this comparison. It addresses the acquisition of shared structure in the same animal. It supplies no estimate for atlas-to-individual registration in RF005.

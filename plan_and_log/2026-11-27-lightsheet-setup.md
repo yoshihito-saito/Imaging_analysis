@@ -338,3 +338,8 @@ with unrelated pytest plugins disabled after napari attempted to write
 to its cache. Together with the 16 viewer tests this gives 79 passing
 cases. This publication check used the prior RF005 measurements and
 did not rerun a specimen fit or the repository-wide suite.
+
+The [registration literature review](../paperflow/rf005-internal-anatomy-registration/reviews/review.md)
+links the 13 study notes and public issue discussions. Acquisition-specific
+measurements and decisions are recorded here. All seven refinement and QC
+command-line entry points loaded successfully with `--help`.
