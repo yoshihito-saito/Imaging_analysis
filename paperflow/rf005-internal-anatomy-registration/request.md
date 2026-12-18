@@ -1,5 +1,9 @@
-# RF005 の内部構造を使ったアトラス登録
+# Using internal anatomy to register RF005 to Waxholm Space
 
-2026-12-08。対象は固定後に摘出し、SHIELD 透明化とライトシート撮像を行ったラット RF005。現在の比較基準は三叉神経脊髄路（ID 76）を除いた Waxholm Space の外形登録である。
+December 8, 2026
 
-公開アルゴリズムが内部の解剖学的対応をどこから得て変形にどう反映するか、何で精度を検証したかを調べる。BrainJ、brainreg の系統、ABBA v0.25.0 を含める。撮像範囲の欠損、外形が合っても残る内部のずれ、脳室の開きの差について、公開 GitHub Issue の本文と返信、論文の実例を確認する。RF005 の希望は手動の対応点を必要としない全脳登録。今回は調査であり、新しい登録は実行しない。
+RF005 is a rat brain that was fixed, extracted, cleared with SHIELD, and imaged by light-sheet microscopy. The baseline for this review was a surface-based registration to Waxholm Space with the spinal trigeminal tract (ID 76) excluded.
+
+Review how published methods identify corresponding internal structures, use those correspondences to guide deformation, and assess anatomical accuracy. Include BrainJ, the methods underlying brainreg, and ABBA v0.25.0. Look for examples in primary studies and in public GitHub issues and replies that address partial imaging coverage, residual internal misalignment despite a close match at the brain surface, and differences in ventricular opening.
+
+The goal for RF005 is whole-brain registration without manually placed landmarks. Limit this review to the literature, public discussions, and existing results. Do not run a new registration as part of the review.
